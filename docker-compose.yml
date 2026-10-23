@@ -1,13 +1,95 @@
+# Production stack for the apartment IoT server.
+#
+#   frontend  (nginx)   :80    serves the SPA, proxies the API + Socket.IO
+#   backend   (NestJS)         REST + WebSocket + MQTT bridge (internal only)
+#   mosquitto (MQTT)    :1883  broker the Sonoff Tasmota switches connect to
+#
+# Only the frontend and the broker are published to the LAN: browsers reach
+# the dashboard on :80 and the switches dial :1883. The backend is reachable
+# exclusively through the frontend container.
+#
+# Configuration lives in the repository-root `.env`, which is git-ignored.
+# Copy `.env.example` to `.env` and fill it in before the first `up`.
+#
+# The broker still runs with `allow_anonymous true`
+# (mosquitto/config/mosquitto.conf) for the LAN-only phase; see
+# docs/deployment.md -> "Phase 2: broker authentication".
+
+name: iot
+
 services:
-  # Mosquitto MQTT broker.
-  #
-  # NOTE: `allow_anonymous true` in /mosquitto/config/mosquitto.conf is for
-  # LOCAL DEV ONLY. Before any real deployment it MUST be replaced with
-  # username/password authentication and/or TLS certs.
   mosquitto:
     image: eclipse-mosquitto:2
-    container_name: mosquitto
+    container_name: iot-mosquitto
+    restart: unless-stopped
     ports:
       - "1883:1883"
     volumes:
-      - ./mosquitto/config:/mosquitto/config
+      - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto-data:/mosquitto/data
+    healthcheck:
+      # $SYS/broker/uptime is published by the broker itself, so a successful
+      # subscribe proves it is actually accepting clients.
+      test:
+        [
+          "CMD-SHELL",
+          "mosquitto_sub -h 127.0.0.1 -p 1883 -t '$$SYS/broker/uptime' -C 1 -W 3 >/dev/null 2>&1",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  backend:
+    build:
+      context: ./nestjs
+    container_name: iot-backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # Overrides whatever the .env file says: inside the compose network the
+      # broker is reachable by service name, never via localhost.
+      MQTT_URL: mqtt://mosquitto:1883
+      HTTP_PORT: "3000"
+      DATA_DIR: /data
+    volumes:
+      - backend-data:/data
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+    healthcheck:
+      # /api/timers is the cheapest route that exercises routing + the store.
+      # (There is no dedicated /health endpoint.)
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/timers').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: iot-frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ >/dev/null 2>&1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+volumes:
+  backend-data:
+  mosquitto-data:

@@ -1,4 +1,6 @@
-const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
+// Empty by default: requests go to the page's own origin and are proxied to
+// the backend (Vite in dev, nginx in production).
+const BASE_URL = import.meta.env.VITE_API_URL ?? "";
 
 export interface DeviceState {
   deviceId: string;

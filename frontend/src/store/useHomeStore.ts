@@ -10,8 +10,11 @@ import { getDevices, sendCommand, type DeviceState } from "../api/devices";
  * T3US3C relays (`sonoff1/2/3`) and any future live device. Dummy lights and
  * locks live separately in useDummyToggles; only TRUE MQTT devices go here.
  */
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
-export const homeSocket = io(API_URL);
+// Same-origin in every environment: Vite proxies the backend routes in dev
+// (see vite.config.ts) and nginx proxies them in production. VITE_API_URL is
+// only an escape hatch for pointing the dashboard at a backend on another host.
+const API_URL = import.meta.env.VITE_API_URL ?? "";
+export const homeSocket = io(API_URL || undefined);
 
 interface HomeStore {
   /** Live device states: e.g. { light1: {...}, sonoff1: {...} } */
