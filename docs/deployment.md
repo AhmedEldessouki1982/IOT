@@ -105,8 +105,10 @@ rsync -az --delete --exclude node_modules --exclude dist --exclude .vite \
 ssh eldessouki@10.10.0.123 'cd ~/IOT && docker compose up -d --build'
 ```
 
-`--exclude .env` is intentionally absent above only when the server `.env` is
-identical; otherwise add it and edit `.env` on the server.
+The `.env` is deliberately **not** excluded above only because this runbook
+assumes the server copy is identical. Add `--exclude .env` to keep the server's
+own values (it is git-ignored, so a plain rsync otherwise overwrites it), and
+edit `.env` in place on the server.
 
 ## Rollback
 
