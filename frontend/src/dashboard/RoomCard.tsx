@@ -10,6 +10,7 @@ import {
   Crown,
   Venus,
   Mars,
+  Armchair,
   ChevronRight,
 } from "lucide-react";
 import { useHomeStore } from "../store/useHomeStore";
@@ -32,6 +33,8 @@ const ROOM_ICON: Record<string, typeof Sofa> = {
   girlRoom: Venus,
   // The boy's room counterpart to the Girl Room's Venus (♀) marker.
   omarRoom: Mars,
+  // Dining room uses an armchair rather than the kitchen's utensils.
+  diningRoom: Armchair,
 };
 
 export const ROOM_ICON_MAP = ROOM_ICON;

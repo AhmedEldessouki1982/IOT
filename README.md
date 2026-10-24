@@ -23,12 +23,13 @@ A local-first smart-home dashboard and MQTT bridge for an apartment installation
 
 ## Dashboard Scope
 
-The frontend source of truth is `frontend/src/dashboard/rooms.ts`. It currently defines **7 top-level rooms** — plus the **Master Toilet nested inside the Master Suite** — and **32 UI devices**:
+The frontend source of truth is `frontend/src/dashboard/rooms.ts`. It currently defines **8 top-level rooms** — plus the **Master Toilet nested inside the Master Suite** — and **35 UI devices**:
 
 | Room          | Devices                                                                                               |
 | ------------- | ----------------------------------------------------------------------------------------------------- |
 | Reception     | Ceiling light, front door, room temperature, Reception Line 1, Reception Line 2, Door Bulb            |
 | Kitchen       | Main light, gas detector, room temperature, three kitchen light zones, oven, dishwasher, smoke sensor |
+| Dining Room   | Live dining-room switch `diningRoom-g1..3` (LED profile / Spotlights / Utility)                        |
 | Main Toilet   | LED profile, Spotlights, Exhaust fan (live routine gangs `toilet-main-g1..3`)                          |
 | Corridor      | Corridor light                                                                                        |
 | Master Suite  | Room temperature, live master bedroom switch `masterRoom-g1..3` (LED Profile / Spotlight / Room Utility) — with a **nested Master Toilet** card (live routine gangs `toilet-master-g1..3`) |
@@ -41,7 +42,9 @@ array; `RoomCard`, `RoomDetail` and the routine panel render them unchanged.
 
 Live MQTT-backed ids today are `light1`, `sonoff1`, `sonoff2`, `sonoff3`, the
 master bedroom switch `masterRoom-g1..3`, the Girl Room switch
-`girlRoom-g1..3`, the Omar Room switch `omarRoom-g1..3`, and the Main Toilet and Master Toilet routine gangs `toilet-main-g1..3` and `toilet-master-g1..3`.
+`girlRoom-g1..3`, the Omar Room switch `omarRoom-g1..3`, the Dining Room switch
+`diningRoom-g1..3`, and the Main Toilet and Master Toilet routine gangs
+`toilet-main-g1..3` and `toilet-master-g1..3`.
 The remaining UI devices are local demo controls or read-only demo sensors until
 their real ids are added to the room config and backend registry.
 
@@ -222,6 +225,14 @@ Example registry with Reception plus both toilets:
     "roomType": "none",
     "roomId": "omarRoom",
     "buttonMode": "local"
+  },
+  {
+    "switchId": "diningRoom",
+    "base": "diningRoom",
+    "gangs": 3,
+    "roomType": "dining",
+    "roomId": "diningRoom",
+    "buttonMode": "local"
   }
 ]
 ```
@@ -230,7 +241,9 @@ Both toilets share the `toilet` routine, so the second switch is one registry
 entry plus one room config — no new code. The master bedroom, girl's room and Omar's room switches all use a
 third shape: `roomType: "none"` is a plain on/off switch with **no routine and
 no auto-off timer**, so each is also just one registry entry plus the room's
-switch config.
+switch config. The dining room uses its own `dining` routine: gang 1 auto-offs
+after 60 minutes, gang 2 is a plain toggle, and gang 3 follows the daily
+schedule in the routine preset (`onHour: 19, offHour: 7`).
 
 Do not add registry entries for rooms until the actual Tasmota topic base and room mapping are known.
 
@@ -254,7 +267,16 @@ gang's first stage as a supervisor auto-off.
 | `toilet`  | 3 exhaust fan | 10 min → off (single stage) |
 | `bedroom` | 1 LED         | on/off toggle (no timer)    |
 | `bedroom` | 2 spotlights  | 20 min → 30 min → off       |
+| `dining`  | 1 LED profile | 60 min → off                |
+| `dining`  | 2 spotlights  | on/off toggle (no timer)    |
+| `dining`  | 3 utility     | on/off + daily schedule on 19:00, off 07:00 |
 | `none`    | any           | plain relay toggle          |
+
+A gang may also carry a `schedule` (`{ onHour, offHour }`). `DailyScheduleService`
+(`nestjs/src/automation/daily-schedule.service.ts`) reads those from the routine
+presets and switches the matching relays at the boundaries, using
+`SCHEDULE_TIME_ZONE` (default `Africa/Cairo`) rather than the container clock's
+timezone. Adding another scheduled circuit is a preset change, not new code.
 
 `RoutinesModule` exposes each routine room as roles + stage lists + the card
 hint (`10m → 30m → off`) + live state + timers (`GET /api/rooms/...`) and

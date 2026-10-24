@@ -49,7 +49,12 @@ interface RawSonoffSwitchConfig {
 
 const LEGACY_SWITCH_ID = "reception";
 const LEGACY_ROOM_ID = "reception";
-const VALID_ROOM_TYPES = new Set<SonoffRoomType>(["toilet", "bedroom", "none"]);
+const VALID_ROOM_TYPES = new Set<SonoffRoomType>([
+  "toilet",
+  "bedroom",
+  "dining",
+  "none",
+]);
 
 export function deviceIdForGang(switchId: string, gang: number): string {
   if (switchId === LEGACY_SWITCH_ID) return `sonoff${gang}`;
@@ -165,7 +170,9 @@ export class SonoffRegistryService {
 
   getRoomTypeForDevice(deviceId: string): RoomType | null {
     const roomType = this.byDeviceId.get(deviceId)?.roomType;
-    return roomType === "toilet" || roomType === "bedroom" ? roomType : null;
+    return roomType === "toilet" || roomType === "bedroom" || roomType === "dining"
+      ? roomType
+      : null;
   }
 
   private loadSwitches(config: ConfigService): SonoffSwitchConfig[] {

@@ -261,6 +261,48 @@ ever scheduled (neither `handleLocalRelayOn` nor `handleButtonPress` acts on it)
 and the explicit `routine={Boolean(roomId)}` flag keeps an app press off the
 routine endpoint even though the ids end in `-g<n>`.
 
+### Dining Room (implemented)
+
+A sixth T3US3C, in the dining room (`10.10.0.203`, MAC `7C:87:CE:A3:F4:BE`,
+Tasmota `Topic` / `DeviceName` / `Hostname` `diningRoom`). Unlike the bedroom
+switches it is **not** a plain toggle: it uses its own `dining` routine, whose
+gang 3 also carries a daily schedule.
+
+| Gang | Tasmota friendly name | Dashboard label | Behaviour |
+| ---- | --------------------- | --------------- | --------- |
+| 1    | `LED Profile`         | LED profile     | click → on for 60 min, next click → off |
+| 2    | `Spotlights`          | Spotlights      | plain on / off, no timer |
+| 3    | `Utility`             | Utility         | plain on / off plus daily schedule: on 19:00, off 07:00 (home timezone) |
+
+Registry entry (`.env`):
+
+```json
+{ "switchId": "diningRoom", "base": "diningRoom", "gangs": 3, "roomType": "dining", "roomId": "diningRoom", "buttonMode": "local" }
+```
+
+Device ids are `diningRoom-g1..3`, on their own top-level **Dining Room** card in
+`frontend/src/dashboard/rooms.ts`, placed straight after the Kitchen; the card
+icon is lucide's `Armchair`.
+
+The switch came stock (`Module 1`, `DeviceName "Tasmota"`,
+`Topic tasmota_A3F4BE`, broker `10.10.0.123` — the old server IP), so it was
+provisioned with the standard recipe:
+
+```text
+Template {"NAME":"TX T3US3C","GPIO":[32,1,0,1,226,225,33,34,224,576,0,0,0,0],"FLAG":0,"BASE":30}
+Module 0
+Backlog DeviceName diningRoom; FriendlyName1 LED Profile; FriendlyName2 Spotlights; FriendlyName3 Utility; Topic diningRoom
+MqttHost 10.10.0.3
+Backlog SetOption73 0; PowerRetain 1; PowerOnState 3; SetOption1 1; SetOption32 40; SetOption19 1
+Hostname diningRoom
+```
+
+The 60-minute auto-off and the 19:00/07:00 window are **not** Tasmota timers:
+they live in the backend routine preset (`nestjs/src/routines/routine.config.ts`),
+so the wall button still works offline (it just loses the auto-off while the
+backend is down) and the schedule follows `SCHEDULE_TIME_ZONE` rather than the
+device's clock.
+
 ## Provisioning traps (lessons learned)
 
 The things that actually cost time when standing up a new T3US3C, in the order
@@ -320,5 +362,14 @@ manual room, the next one needs no new code: one registry entry
 `LIVE_DEVICE_IDS` and `SONOFF_DEVICE_IDS`, its gangs added to the Away scene
 (the scene test requires every scene id to exist in `rooms.ts`), and an icon in
 `RoomCard.tsx`.
+
+**8. `MqttHost` can report the new broker while the MQTT client is still not
+connected.** The dining-room unit showed `MqttHost 10.10.0.3` and
+`MqttCount 0` for minutes after provisioning, with no connection attempt in the
+broker log — even though `Hostname` had already restarted it. An explicit
+`Restart 1` made it connect on the next boot (`DVES_A3F4BE` in the broker log,
+`MqttCount 1`). Treat "host saved but count 0" as a device-side reconnect
+problem: restart the switch, then check the broker log for its client id before
+debugging the broker.
 
 

@@ -10,6 +10,14 @@
  * entry + a room config, never new code.
  */
 
+/** Daily on/off window for a gang the backend switches by the clock. */
+export interface GangSchedule {
+  /** Local hour (0-23) the gang is switched ON. */
+  onHour: number;
+  /** Local hour (0-23) the gang is switched OFF. */
+  offHour: number;
+}
+
 export interface GangRoutine {
   /** 1-based gang index on the switch. */
   gang: number;
@@ -25,6 +33,12 @@ export interface GangRoutine {
   stages: number[];
   /** True when this gang deliberately has no auto-off timer (plain toggle). */
   noTimer?: boolean;
+  /**
+   * Optional daily window applied by the backend scheduler (see
+   * `DailyScheduleService`), e.g. a utility circuit on 19:00 -> off 07:00.
+   * A scheduled gang is still a plain manual toggle in between the boundaries.
+   */
+  schedule?: GangSchedule;
 }
 
 export interface RoomRoutine {
@@ -56,6 +70,25 @@ export const ROUTINE_PRESETS: Record<string, RoomRoutine> = {
       { gang: 2, role: "spotlights", label: "Spotlights", stages: [20, 30] },
     ],
   },
+  dining: {
+    id: "dining",
+    label: "Dining Room",
+    gangs: [
+      // click 1 -> 60 min, click 2 -> off
+      { gang: 1, role: "led", label: "LED profile", stages: [60] },
+      // plain on/off: stays on until switched off
+      { gang: 2, role: "spotlights", label: "Spotlights", stages: [], noTimer: true },
+      // switched by the daily schedule; a plain manual toggle in between
+      {
+        gang: 3,
+        role: "utility",
+        label: "Utility",
+        stages: [],
+        noTimer: true,
+        schedule: { onHour: 19, offHour: 7 },
+      },
+    ],
+  },
 };
 
 /** Routine presets keyed by the room type a switch is configured with. */
@@ -76,9 +109,18 @@ export function routineGangsFor(
 
 /**
  * Human hint for a gang card, e.g. "10m → 30m → off" (toilet LED) or
- * "10m → off" (exhaust). A stage-less gang reads "On / off".
+ * "10m → off" (exhaust). A stage-less gang reads "On / off", and a scheduled
+ * gang names its window, e.g. "Daily on 19:00 → off 07:00".
  */
 export function routineHint(gang: GangRoutine): string {
-  if (gang.stages.length === 0) return "On / off";
-  return `${gang.stages.map((minutes) => `${minutes}m`).join(" → ")} → off`;
+  if (gang.stages.length === 0) {
+    return gang.schedule ? scheduleHint(gang.schedule) : "On / off";
+  }
+  const cycle = `${gang.stages.map((minutes) => `${minutes}m`).join(" → ")} → off`;
+  return gang.schedule ? `${cycle} · ${scheduleHint(gang.schedule)}` : cycle;
+}
+
+function scheduleHint(schedule: GangSchedule): string {
+  const clock = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
+  return `Daily on ${clock(schedule.onHour)} → off ${clock(schedule.offHour)}`;
 }

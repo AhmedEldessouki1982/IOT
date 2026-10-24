@@ -125,6 +125,38 @@ export const ROOMS: Room[] = [
     ],
   },
   {
+    id: "diningRoom",
+    name: "Dining Room",
+    devices: [],
+    // Dining room wall switch (Tasmota topic "diningRoom"), 3 gangs, bound to
+    // the reusable backend "dining" routine: gang1 LED profile auto-off after
+    // 60m, gang2 Spotlights plain on/off, gang3 Utility switched by the daily
+    // schedule (on 19:00 -> off 07:00, home timezone) and manually in between.
+    // Roles, hints and countdowns come from the backend (RoutinePanel).
+    routineId: "diningRoom",
+    switches: [
+      {
+        kind: "light",
+        id: "diningRoom-g1",
+        deviceId: "diningRoom-g1",
+        label: "LED profile",
+      },
+      {
+        kind: "light",
+        id: "diningRoom-g2",
+        deviceId: "diningRoom-g2",
+        label: "Spotlights",
+      },
+      {
+        kind: "light",
+        id: "diningRoom-g3",
+        deviceId: "diningRoom-g3",
+        label: "Utility",
+      },
+    ],
+    span: "room-card--full",
+  },
+  {
     id: "toilet",
     name: "Main Toilet",
     // The three gangs live on the physical Sonoff T3US3C switch (Tasmota topic
@@ -323,6 +355,9 @@ export const LIVE_DEVICE_IDS = [
   "omarRoom-g1",
   "omarRoom-g2",
   "omarRoom-g3",
+  "diningRoom-g1",
+  "diningRoom-g2",
+  "diningRoom-g3",
 ];
 
 /** Sonoff 3-gang relay ids rendered as balanced switch cards. */
@@ -345,6 +380,9 @@ export const SONOFF_DEVICE_IDS = [
   "omarRoom-g1",
   "omarRoom-g2",
   "omarRoom-g3",
+  "diningRoom-g1",
+  "diningRoom-g2",
+  "diningRoom-g3",
 ];
 
 /** True when a device id belongs to the physical Sonoff 3-gang switch. */
