@@ -110,6 +110,42 @@ assumes the server copy is identical. Add `--exclude .env` to keep the server's
 own values (it is git-ignored, so a plain rsync otherwise overwrites it), and
 edit `.env` in place on the server.
 
+## Network: wired, with a fixed address
+
+The server **must** be on the Ethernet cable. `deploy/server/network-wired.sh`
+performs the move (`sudo ./deploy/server/network-wired.sh`, cable plugged in
+first); it runs a 150 s rollback to DHCP + Wi-Fi in case the static config does
+not come up, so cancel it once `http://10.10.0.123/` answers from another
+machine:
+
+```bash
+sudo pkill -f net-rollback.sh
+```
+
+What it changes:
+
+| Item | Value |
+|---|---|
+| Interface | `enp3s0` (wire) — `wlan0` is deliberately left down |
+| Address | static `10.10.0.123/24`, gateway `10.10.0.1`, DNS `1.1.1.1 10.10.0.1` |
+| Wi-Fi | `iwd` disabled, `wlan0` unmanaged by NetworkManager |
+| MAC | permanent NIC address `c8:0a:a9:7e:84:61` |
+
+Verify:
+
+```bash
+ip -4 addr show enp3s0 | grep inet            # 10.10.0.123/24
+ip route | grep default                       # via 10.10.0.1 dev enp3s0
+ip -4 addr show wlan0 2>/dev/null | grep inet || echo "wifi off"
+systemctl is-enabled iwd nginx                # disabled, disabled
+```
+
+Then, in the router's DHCP settings, add a reservation for MAC
+`c8:0a:a9:7e:84:61` → `10.10.0.123`. `.123` is set statically on the host and
+quite possibly inside the DHCP pool: a reservation stops the router handing
+`.123` to some other device first, which would produce an address conflict that
+looks exactly like "the site is down".
+
 ## Always-on hardening (run once per server)
 
 The server is a laptop (HP Pavilion dv6) that must stay reachable with the lid
@@ -121,10 +157,11 @@ Each item exists because of a failure that actually happened:
 | Item | Failure it prevents |
 |---|---|
 | `nginx` disabled + old site repointed to `:8081` | Host nginx took `:80` back after a reboot and served a stale `root` (`500`) while proxying `/api` to a dead `localhost:3001` (`502`). |
-| Static `/etc/resolv.conf` + NetworkManager `dns=none` | iwd owns `wlan0`, NetworkManager reports it disconnected and rewrote `resolv.conf` with **no nameservers**, so every `docker build` / `pacman -Syu` failed with "Temporary failure in name resolution". |
+| Static `/etc/resolv.conf` + NetworkManager `dns=none` | NetworkManager rewrote `resolv.conf` with **no nameservers** (it reported the interface it does not own as disconnected), so every `docker build` / `pacman -Syu` failed with "Temporary failure in name resolution". |
 | `systemd-timesyncd`, `ntpd` disabled | `ntpd.service` declares `Conflicts=systemd-timesyncd.service` and won the boot race, leaving the clock unsynchronised ~3 weeks in the past — so the 19:00/07:00 circuit schedule fired at the wrong time. Fix NTP servers are pinned in `timesyncd.conf` (`1.1.1.1:123` is filtered on this LAN). |
 | logind `HandleLidSwitch=ignore`, sleep targets masked | Closing the lid suspended the machine: dashboard and every scheduled circuit went offline. |
 | `wifi-powersave-off.service` | Wifi power saving caused stalls and dropped associations on an unattended box. |
+| Wired link + static `10.10.0.123`, `iwd` disabled, `wlan0` unmanaged | **"Works on the laptop, not on the phone."** `iwd` and NetworkManager both managed `wlan0`; NM randomised the MAC on every scan (`0A:32…` → `72:4B…` → `BA:D6…` → `46:2B…` in under an hour) and the association collapsed repeatedly. Clients cache IP→MAC, so the device that talked least (a phone) kept sending frames to a MAC that no longer existed: the AP dropped them silently, so nginx logged nothing and the browser said "connection refused". Wired means one interface, one permanent MAC (`c8:0a:a9:7e:84:61`), one address. |
 | `iot-watchdog.timer` (every 2 min) | After a reboot Docker can hand a container a **stale network sandbox**; the frontend then starts with no interface and crash-loops on `host not found in upstream "backend"`. The watchdog re-ups a dead stack, restarts an unhealthy container, and force-recreates the frontend after two failed HTTP probes. |
 
 `frontend/nginx.conf` carries the matching code-side fix: `resolver 127.0.0.11`

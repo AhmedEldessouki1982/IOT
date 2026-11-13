@@ -5,8 +5,8 @@
 # Run as root ON THE SERVER:
 #     sudo ./deploy/server/install.sh
 #
-# Idempotent: safe to re-run, and does nothing destructive. It never touches
-# the wifi association, so it is safe to run over an SSH session on wlan0.
+# Idempotent: safe to re-run, and does nothing destructive. It never changes the
+# link configuration itself — `network-wired.sh` does that, separately.
 #
 # Everything here is a fix for a failure that was observed in production:
 #   host nginx stealing :80, empty resolv.conf, a suspended laptop, a clock
@@ -48,11 +48,12 @@ systemctl reload systemd-logind
 systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target >/dev/null
 echo "  lid ignored, sleep targets masked"
 
-echo "== 5. wifi power saving off =="
-command -v iw >/dev/null 2>&1 || pacman -S --noconfirm --needed iw >/dev/null
-install -m644 "$HERE/wifi-powersave-off.service" /etc/systemd/system/wifi-powersave-off.service
-systemctl daemon-reload
-systemctl enable --now wifi-powersave-off.service
+echo "== 5. network =="
+if [ "$(cat /sys/class/net/enp3s0/carrier 2>/dev/null)" = "1" ]; then
+  echo "  cable detected - run ./deploy/server/network-wired.sh to pin 10.10.0.123"
+else
+  echo "  no cable on enp3s0; leaving the current link as-is"
+fi
 
 echo "== 6. self-healing watchdog =="
 install -Dm755 "$HERE/iot-watchdog.sh" /usr/local/bin/iot-watchdog.sh
@@ -63,7 +64,7 @@ systemctl enable --now iot-watchdog.timer
 
 echo
 echo "== summary =="
-for u in docker iot-watchdog.timer systemd-timesyncd wifi-powersave-off nginx ntpd; do
+for u in docker iot-watchdog.timer systemd-timesyncd nginx ntpd iwd; do
   printf "  %-22s active=%-9s enabled=%s\n" \
     "$u" "$(systemctl is-active "$u" 2>/dev/null)" "$(systemctl is-enabled "$u" 2>/dev/null || echo n/a)"
 done
