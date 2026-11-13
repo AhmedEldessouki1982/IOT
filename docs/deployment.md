@@ -110,6 +110,37 @@ assumes the server copy is identical. Add `--exclude .env` to keep the server's
 own values (it is git-ignored, so a plain rsync otherwise overwrites it), and
 edit `.env` in place on the server.
 
+## Always-on hardening (run once per server)
+
+The server is a laptop (HP Pavilion dv6) that must stay reachable with the lid
+shut. `deploy/server/` holds the host-level fixes, and
+`sudo ./deploy/server/install.sh` applies all of them idempotently.
+
+Each item exists because of a failure that actually happened:
+
+| Item | Failure it prevents |
+|---|---|
+| `nginx` disabled + old site repointed to `:8081` | Host nginx took `:80` back after a reboot and served a stale `root` (`500`) while proxying `/api` to a dead `localhost:3001` (`502`). |
+| Static `/etc/resolv.conf` + NetworkManager `dns=none` | iwd owns `wlan0`, NetworkManager reports it disconnected and rewrote `resolv.conf` with **no nameservers**, so every `docker build` / `pacman -Syu` failed with "Temporary failure in name resolution". |
+| `systemd-timesyncd`, `ntpd` disabled | `ntpd.service` declares `Conflicts=systemd-timesyncd.service` and won the boot race, leaving the clock unsynchronised ~3 weeks in the past — so the 19:00/07:00 circuit schedule fired at the wrong time. Fix NTP servers are pinned in `timesyncd.conf` (`1.1.1.1:123` is filtered on this LAN). |
+| logind `HandleLidSwitch=ignore`, sleep targets masked | Closing the lid suspended the machine: dashboard and every scheduled circuit went offline. |
+| `wifi-powersave-off.service` | Wifi power saving caused stalls and dropped associations on an unattended box. |
+| `iot-watchdog.timer` (every 2 min) | After a reboot Docker can hand a container a **stale network sandbox**; the frontend then starts with no interface and crash-loops on `host not found in upstream "backend"`. The watchdog re-ups a dead stack, restarts an unhealthy container, and force-recreates the frontend after two failed HTTP probes. |
+
+`frontend/nginx.conf` carries the matching code-side fix: `resolver 127.0.0.11`
+plus `proxy_pass $backend_upstream`, so nginx resolves the backend **per
+request** instead of once at startup and can no longer refuse to boot while
+Docker's DNS is still coming up.
+
+Prove it rather than assume it — the only real test is a cold boot:
+
+```bash
+ssh eldessouki@10.10.0.123 'sudo systemctl reboot'
+# host returns in ~50s, site answers within ~5s of that
+curl -s -o /dev/null -w '%{http_code}\n' http://10.10.0.123/          # 200
+ssh eldessouki@10.10.0.123 'cd ~/IOT && docker compose ps'             # 3x healthy
+```
+
 ## Rollback
 
 ```bash

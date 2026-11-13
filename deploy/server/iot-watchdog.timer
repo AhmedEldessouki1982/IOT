@@ -1,0 +1,11 @@
+[Unit]
+Description=Run the IoT watchdog every 2 minutes
+
+[Timer]
+OnBootSec=90s
+OnUnitActiveSec=2min
+AccuracySec=10s
+Unit=iot-watchdog.service
+
+[Install]
+WantedBy=timers.target
