@@ -71,9 +71,9 @@ describe("routine presets", () => {
     assert.deepEqual(TIMER_RULES.toilet[3].stages, [10]);
     assert.equal(TIMER_RULES.bedroom[1].noTimer, true);
     assert.deepEqual(TIMER_RULES.bedroom[2].stages, [20, 30]);
-    // dining: 60m auto-off LED, plain spotlights, scheduled utility
+    // dining: 60m LED, 40m LED, clock-driven spotlight (no timer)
     assert.deepEqual(TIMER_RULES.dining[1], { role: "LED profile", stages: [60] });
-    assert.equal(TIMER_RULES.dining[2].noTimer, true);
+    assert.deepEqual(TIMER_RULES.dining[2], { role: "LED profile", stages: [40] });
     assert.equal(TIMER_RULES.dining[3].noTimer, true);
   });
 
@@ -88,16 +88,16 @@ describe("routine presets", () => {
       })),
       [
         { gang: 1, label: "LED profile", stages: [60], schedule: null },
-        { gang: 2, label: "Spotlights", stages: [], schedule: null },
+        { gang: 2, label: "LED profile", stages: [40], schedule: null },
         {
           gang: 3,
-          label: "Utility",
+          label: "Spotlight",
           stages: [],
-          schedule: { onHour: 19, offHour: 7 },
+          schedule: { on: "18:00", off: "23:30" },
         },
       ],
     );
-    // The utility gang is switched by the daily schedule, not by a timer.
+    // The spotlight gang is switched by the daily schedule, not by a timer.
     assert.equal(dining.gangs[2].noTimer, true);
   });
 
@@ -109,10 +109,10 @@ describe("routine presets", () => {
     assert.equal(routineHint(ROUTINE_PRESETS.bedroom.gangs[1]), "20m → 30m → off");
     assert.equal(routineHint(ROUTINE_PRESETS.bedroom.gangs[0]), "On / off");
     assert.equal(routineHint(ROUTINE_PRESETS.dining.gangs[0]), "60m → off");
-    assert.equal(routineHint(ROUTINE_PRESETS.dining.gangs[1]), "On / off");
+    assert.equal(routineHint(ROUTINE_PRESETS.dining.gangs[1]), "40m → off");
     assert.equal(
       routineHint(ROUTINE_PRESETS.dining.gangs[2]),
-      "Daily on 19:00 → off 07:00",
+      "Daily on 18:00 → off 23:30",
     );
   });
 

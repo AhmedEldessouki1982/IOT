@@ -9,14 +9,10 @@
  * can share the same routine preset, so adding a second toilet is a registry
  * entry + a room config, never new code.
  */
+import { ScheduleWindow } from "../common/schedule.types";
 
 /** Daily on/off window for a gang the backend switches by the clock. */
-export interface GangSchedule {
-  /** Local hour (0-23) the gang is switched ON. */
-  onHour: number;
-  /** Local hour (0-23) the gang is switched OFF. */
-  offHour: number;
-}
+export type GangSchedule = ScheduleWindow;
 
 export interface GangRoutine {
   /** 1-based gang index on the switch. */
@@ -76,16 +72,16 @@ export const ROUTINE_PRESETS: Record<string, RoomRoutine> = {
     gangs: [
       // click 1 -> 60 min, click 2 -> off
       { gang: 1, role: "led", label: "LED profile", stages: [60] },
-      // plain on/off: stays on until switched off
-      { gang: 2, role: "spotlights", label: "Spotlights", stages: [], noTimer: true },
-      // switched by the daily schedule; a plain manual toggle in between
+      // second LED profile: click 1 -> 40 min, click 2 -> off
+      { gang: 2, role: "led", label: "LED profile", stages: [40] },
+      // spotlight: clock-driven 18:00 -> 23:30, no local timer
       {
         gang: 3,
-        role: "utility",
-        label: "Utility",
+        role: "spotlight",
+        label: "Spotlight",
         stages: [],
         noTimer: true,
-        schedule: { onHour: 19, offHour: 7 },
+        schedule: { on: "18:00", off: "23:30" },
       },
     ],
   },
@@ -110,7 +106,7 @@ export function routineGangsFor(
 /**
  * Human hint for a gang card, e.g. "10m → 30m → off" (toilet LED) or
  * "10m → off" (exhaust). A stage-less gang reads "On / off", and a scheduled
- * gang names its window, e.g. "Daily on 19:00 → off 07:00".
+ * gang names its window, e.g. "Daily on 18:00 → off 23:30".
  */
 export function routineHint(gang: GangRoutine): string {
   if (gang.stages.length === 0) {
@@ -121,6 +117,5 @@ export function routineHint(gang: GangRoutine): string {
 }
 
 function scheduleHint(schedule: GangSchedule): string {
-  const clock = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
-  return `Daily on ${clock(schedule.onHour)} → off ${clock(schedule.offHour)}`;
+  return `Daily on ${schedule.on} → off ${schedule.off}`;
 }

@@ -29,7 +29,7 @@ The frontend source of truth is `frontend/src/dashboard/rooms.ts`. It currently 
 | ------------- | ----------------------------------------------------------------------------------------------------- |
 | Reception     | Ceiling light, front door, room temperature, Reception Line 1, Reception Line 2, Door Bulb            |
 | Kitchen       | Main light, gas detector, room temperature, three kitchen light zones, oven, dishwasher, smoke sensor |
-| Dining Room   | Live dining-room switch `diningRoom-g1..3` (LED profile / Spotlights / Utility)                        |
+| Dining Room   | Live dining-room switch `diningRoom-g1..3` (LED profile / LED profile / Spotlight)                      |
 | Main Toilet   | LED profile, Spotlights, Exhaust fan (live routine gangs `toilet-main-g1..3`)                          |
 | Corridor      | Corridor light                                                                                        |
 | Master Suite  | Room temperature, live master bedroom switch `masterRoom-g1..3` (LED Profile / Spotlight / Room Utility) — with a **nested Master Toilet** card (live routine gangs `toilet-master-g1..3`) |
@@ -242,8 +242,10 @@ entry plus one room config — no new code. The master bedroom, girl's room and 
 third shape: `roomType: "none"` is a plain on/off switch with **no routine and
 no auto-off timer**, so each is also just one registry entry plus the room's
 switch config. The dining room uses its own `dining` routine: gang 1 auto-offs
-after 60 minutes, gang 2 is a plain toggle, and gang 3 follows the daily
-schedule in the routine preset (`onHour: 19, offHour: 7`).
+after 60 minutes, gang 2 after 40 minutes, and gang 3 follows the daily
+schedule in the routine preset (`on 18:00 → off 23:30`).
+Dashboard labels are intentionally different from the untouched Tasmota
+`FriendlyName`s on that switch.
 
 Do not add registry entries for rooms until the actual Tasmota topic base and room mapping are known.
 
@@ -268,15 +270,20 @@ gang's first stage as a supervisor auto-off.
 | `bedroom` | 1 LED         | on/off toggle (no timer)    |
 | `bedroom` | 2 spotlights  | 20 min → 30 min → off       |
 | `dining`  | 1 LED profile | 60 min → off                |
-| `dining`  | 2 spotlights  | on/off toggle (no timer)    |
-| `dining`  | 3 utility     | on/off + daily schedule on 19:00, off 07:00 |
+| `dining`  | 2 LED profile | 40 min → off                |
+| `dining`  | 3 spotlight   | daily schedule on 18:00, off 23:30 (no timer) |
 | `none`    | any           | plain relay toggle          |
 
-A gang may also carry a `schedule` (`{ onHour, offHour }`). `DailyScheduleService`
-(`nestjs/src/automation/daily-schedule.service.ts`) reads those from the routine
-presets and switches the matching relays at the boundaries, using
-`SCHEDULE_TIME_ZONE` (default `Africa/Cairo`) rather than the container clock's
-timezone. Adding another scheduled circuit is a preset change, not new code.
+A gang may also carry a `schedule` (`{ on, off }` in 24-hour `HH:mm`).
+`DailyScheduleService` (`nestjs/src/automation/daily-schedule.service.ts`) reads
+those from the routine presets and from the committed
+`nestjs/src/automation/relay-schedules.config.ts`, switches the matching relays
+at minute-aligned boundaries, and uses `SCHEDULE_TIME_ZONE` (default
+`Africa/Cairo`) rather than the container clock's timezone. Windows are
+half-open `[on, off)`, may wrap midnight, and a gang may have several windows a
+day. Adding a scheduled circuit is a config change, not new code. Manual OFF
+inside an ON window is respected until the next boundary; reconnect/restart
+re-asserts the correct state.
 
 `RoutinesModule` exposes each routine room as roles + stage lists + the card
 hint (`10m → 30m → off`) + live state + timers (`GET /api/rooms/...`) and

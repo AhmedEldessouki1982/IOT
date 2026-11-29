@@ -9,9 +9,13 @@ import { DeviceGateway } from "../device/device.gateway";
 import { DeviceService } from "../device/device.service";
 import { MqttConnectionService } from "../mqtt/mqtt-connection.service";
 import {
-  GangSchedule,
-  getRoutineForRoomType,
-} from "../routines/routine.config";
+  formatClock,
+  isWithinAnyWindow,
+  localMinutes,
+  ScheduleWindow,
+} from "../common/schedule.types";
+import { getRoutineForRoomType } from "../routines/routine.config";
+import { windowsForGang } from "./relay-schedules.config";
 import {
   SonoffGang,
   SonoffRegistryService,
@@ -20,51 +24,24 @@ import {
 /** Home timezone used when `SCHEDULE_TIME_ZONE` is not set. */
 const DEFAULT_TIME_ZONE = "Africa/Cairo";
 
-/**
- * True when `hour` (0-23) falls inside the schedule's ON window.
- *
- * A window whose off hour is lower than its on hour wraps over midnight, so
- * `onHour: 19, offHour: 7` is ON from 19:00 until 06:59 and OFF from 07:00
- * until 18:59.
- */
-export function isWithinSchedule(
-  hour: number,
-  schedule: GangSchedule,
-): boolean {
-  if (schedule.onHour === schedule.offHour) return false;
-  return schedule.onHour < schedule.offHour
-    ? hour >= schedule.onHour && hour < schedule.offHour
-    : hour >= schedule.onHour || hour < schedule.offHour;
-}
-
-/**
- * Local hour of `now` in `timeZone`. The backend container may run in UTC, so
- * the schedule never trusts the process clock's zone — it asks ICU for the
- * home timezone explicitly.
- */
-export function localHour(timeZone: string, now: Date = new Date()): number {
-  return Number(
-    new Intl.DateTimeFormat("en-GB", {
-      timeZone,
-      hour: "2-digit",
-      hourCycle: "h23",
-    }).format(now),
-  );
-}
-
 interface ScheduledGang {
   gang: SonoffGang;
-  schedule: GangSchedule;
+  windows: ScheduleWindow[];
 }
 
 /**
- * Switches gangs that carry a daily window in their routine preset
- * (`routine.config.ts` -> `GangRoutine.schedule`).
+ * Switches gangs that carry a daily window either in their routine preset
+ * (`routine.config.ts` -> `GangRoutine.schedule`) or in the committed relay
+ * schedule config (`relay-schedules.config.ts`).
  *
- * This is data-driven: adding a scheduled circuit means adding a `schedule` to
- * that gang's preset, never new code. The backend owns the clock (not the
- * Tasmota switch), so the window follows the home timezone and survives a
+ * This is data-driven: adding a scheduled circuit means adding a window to one
+ * of those two config files, never new code. The backend owns the clock (not
+ * the Tasmota switch), so the window follows the home timezone and survives a
  * device reflash or a factory reset.
+ *
+ * A manual OFF during an ON window is respected until the next boundary: the
+ * service publishes only on a desired-state change, and re-asserts only on
+ * reconnect/restart.
  */
 @Injectable()
 export class DailyScheduleService implements OnModuleInit, OnModuleDestroy {
@@ -73,7 +50,7 @@ export class DailyScheduleService implements OnModuleInit, OnModuleDestroy {
   private readonly scheduled: ScheduledGang[];
   /** Last ON/OFF this service applied per device, to publish only on a change. */
   private readonly applied = new Map<string, boolean>();
-  private interval?: NodeJS.Timeout;
+  private timeout?: NodeJS.Timeout;
 
   constructor(
     config: ConfigService,
@@ -86,16 +63,22 @@ export class DailyScheduleService implements OnModuleInit, OnModuleDestroy {
       config.get<string>("SCHEDULE_TIME_ZONE")?.trim() || DEFAULT_TIME_ZONE;
 
     this.scheduled = this.registry.getGangs().flatMap((gang) => {
-      const rule = getRoutineForRoomType(gang.roomType)?.gangs.find(
+      const preset = getRoutineForRoomType(gang.roomType)?.gangs.find(
         (entry) => entry.gang === gang.gang,
       );
-      return rule?.schedule ? [{ gang, schedule: rule.schedule }] : [];
+      const windows = [
+        ...windowsForGang(gang.switchId, gang.gang),
+        ...(preset?.schedule ? [preset.schedule] : []),
+      ];
+      return windows.length ? [{ gang, windows }] : [];
     });
 
-    for (const { gang, schedule } of this.scheduled) {
+    for (const { gang, windows } of this.scheduled) {
+      const summary = windows
+        .map((window) => `${window.on}→${window.off}`)
+        .join(", ");
       this.logger.log(
-        `Daily schedule ${gang.deviceId}: on ${schedule.onHour}:00, ` +
-          `off ${schedule.offHour}:00 (${this.timeZone})`,
+        `Daily schedule ${gang.deviceId}: ${summary} (${this.timeZone})`,
       );
     }
   }
@@ -107,23 +90,32 @@ export class DailyScheduleService implements OnModuleInit, OnModuleDestroy {
   }
 
   onModuleDestroy(): void {
-    if (this.interval) clearInterval(this.interval);
+    if (this.timeout) clearTimeout(this.timeout);
   }
 
+  /** Align the first and every subsequent tick to a local minute boundary. */
   private start(): void {
-    if (this.interval) clearInterval(this.interval);
+    if (this.timeout) clearTimeout(this.timeout);
     // Re-assert after a reconnect even when the window did not change, so a
     // relay toggled while the backend was away is corrected.
     this.applied.clear();
     this.tick();
-    this.interval = setInterval(() => this.tick(), 60_000);
+    this.armNextMinute();
+  }
+
+  private armNextMinute(): void {
+    const milliseconds = 60_000 - (Date.now() % 60_000);
+    this.timeout = setTimeout(() => {
+      this.tick();
+      this.armNextMinute();
+    }, milliseconds + 5);
   }
 
   private tick(): void {
-    const hour = localHour(this.timeZone);
+    const now = localMinutes(this.timeZone);
 
-    for (const { gang, schedule } of this.scheduled) {
-      const shouldBeOn = isWithinSchedule(hour, schedule);
+    for (const { gang, windows } of this.scheduled) {
+      const shouldBeOn = isWithinAnyWindow(now, windows);
       if (this.applied.get(gang.deviceId) === shouldBeOn) continue;
 
       const current = this.deviceService.getState(gang.deviceId)?.state.on;
@@ -141,9 +133,12 @@ export class DailyScheduleService implements OnModuleInit, OnModuleDestroy {
         if (state) this.gateway.broadcast(state);
       }
 
+      const summary = windows
+        .map((window) => `on ${window.on} → off ${window.off}`)
+        .join("; ");
       this.logger.log(
         `Daily schedule ${gang.deviceId}: ${shouldBeOn ? "ON" : "OFF"} ` +
-          `at ${hour}:00 (on ${schedule.onHour}:00, off ${schedule.offHour}:00)`,
+          `at ${formatClock(now)} (${summary})`,
       );
     }
   }

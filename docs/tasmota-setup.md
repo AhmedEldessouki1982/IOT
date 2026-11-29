@@ -266,13 +266,19 @@ routine endpoint even though the ids end in `-g<n>`.
 A sixth T3US3C, in the dining room (`10.10.0.203`, MAC `7C:87:CE:A3:F4:BE`,
 Tasmota `Topic` / `DeviceName` / `Hostname` `diningRoom`). Unlike the bedroom
 switches it is **not** a plain toggle: it uses its own `dining` routine, whose
-gang 3 also carries a daily schedule.
+gang 3 carries a daily schedule.
+
+**The dashboard labels below intentionally differ from the Tasmota friendly
+names.** The physical switch keeps `FriendlyName2 Spotlights` and
+`FriendlyName3 Utility`; only the frontend labels were corrected to match the
+actual wiring (two LED profiles and a spotlight). No Tasmota command is sent to
+rename them.
 
 | Gang | Tasmota friendly name | Dashboard label | Behaviour |
 | ---- | --------------------- | --------------- | --------- |
 | 1    | `LED Profile`         | LED profile     | click → on for 60 min, next click → off |
-| 2    | `Spotlights`          | Spotlights      | plain on / off, no timer |
-| 3    | `Utility`             | Utility         | plain on / off plus daily schedule: on 19:00, off 07:00 (home timezone) |
+| 2    | `Spotlights`          | LED profile     | click → on for 40 min, next click → off |
+| 3    | `Utility`             | Spotlight       | daily schedule: on 18:00, off 23:30 (home timezone), no timer |
 
 Registry entry (`.env`):
 
@@ -297,11 +303,28 @@ Backlog SetOption73 0; PowerRetain 1; PowerOnState 3; SetOption1 1; SetOption32 
 Hostname diningRoom
 ```
 
-The 60-minute auto-off and the 19:00/07:00 window are **not** Tasmota timers:
-they live in the backend routine preset (`nestjs/src/routines/routine.config.ts`),
-so the wall button still works offline (it just loses the auto-off while the
-backend is down) and the schedule follows `SCHEDULE_TIME_ZONE` rather than the
-device's clock.
+The 60/40-minute auto-offs and the 18:00/23:30 window are **not** Tasmota
+timers: they live in the backend routine preset
+(`nestjs/src/routines/routine.config.ts`), so the wall button still works
+offline (it just loses the auto-off while the backend is down) and the schedule
+follows `SCHEDULE_TIME_ZONE` rather than the device's clock.
+
+### Clock-driven bedroom curtain lights
+
+The master, girl and Omar Room g3 relays (dashboard label `Room Utility`,
+Tasmota `FriendlyName3 roomUtility`) take minute-precision windows from the
+committed `nestjs/src/automation/relay-schedules.config.ts`:
+
+| Device id | Windows (local) |
+| --------- | --------------- |
+| `masterRoom-g3` | on 18:00 → off 23:00 |
+| `girlRoom-g3`   | on 07:30 → off 08:30, on 18:00 → off 23:00 |
+| `omarRoom-g3`   | on 18:00 → off 23:00 |
+
+These switches stay `roomType: "none"` with `buttonMode: "local"`, so their
+labels, wall behaviour and scenes are unchanged. Manual OFF inside an ON window
+is respected until the next boundary; a backend restart or MQTT reconnect
+re-asserts the correct state.
 
 ## Provisioning traps (lessons learned)
 

@@ -1,37 +1,81 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
-  isWithinSchedule,
-  localHour,
-} from "../dist/automation/daily-schedule.service.js";
+  clockMinutes,
+  isScheduleWindow,
+  isWithinAnyWindow,
+} from "../dist/common/schedule.types.js";
+import { allScheduledGangs, windowsForGang } from "../dist/automation/relay-schedules.config.js";
 
-describe("daily schedule window", () => {
+describe("schedule windows", () => {
+  it("parses 24-hour HH:mm clocks", () => {
+    assert.equal(clockMinutes("00:00"), 0);
+    assert.equal(clockMinutes("07:30"), 450);
+    assert.equal(clockMinutes("23:30"), 1410);
+    assert.equal(clockMinutes("24:00"), null);
+    assert.equal(clockMinutes("07:60"), null);
+    assert.equal(clockMinutes("7:30"), null);
+  });
+
+  it("validates window shape and rejects empty windows", () => {
+    assert.equal(isScheduleWindow({ on: "18:00", off: "23:00" }), true);
+    assert.equal(isScheduleWindow({ on: "18:00", off: "18:00" }), false);
+    assert.equal(isScheduleWindow({ on: "bad", off: "23:00" }), false);
+    assert.equal(isScheduleWindow(null), false);
+  });
+
   it("handles an overnight window (on 19:00, off 07:00)", () => {
-    const diningUtility = { onHour: 19, offHour: 7 };
-    for (const hour of [7, 8, 12, 18]) {
-      assert.equal(isWithinSchedule(hour, diningUtility), false, `hour ${hour}`);
+    const window = { on: "19:00", off: "07:00" };
+    for (const minute of [420, 480, 720, 1080]) {
+      assert.equal(isWithinAnyWindow(minute, [window]), false, `minute ${minute}`);
     }
-    for (const hour of [19, 20, 23, 0, 3, 6]) {
-      assert.equal(isWithinSchedule(hour, diningUtility), true, `hour ${hour}`);
+    for (const minute of [1140, 1200, 1380, 0, 180, 360]) {
+      assert.equal(isWithinAnyWindow(minute, [window]), true, `minute ${minute}`);
     }
   });
 
-  it("handles a same-day window", () => {
-    const workHours = { onHour: 9, offHour: 17 };
-    assert.equal(isWithinSchedule(8, workHours), false);
-    assert.equal(isWithinSchedule(9, workHours), true);
-    assert.equal(isWithinSchedule(16, workHours), true);
-    assert.equal(isWithinSchedule(17, workHours), false);
+  it("handles a same-day window at minute precision", () => {
+    const window = { on: "18:00", off: "23:30" };
+    assert.equal(isWithinAnyWindow(1079, [window]), false); // 17:59
+    assert.equal(isWithinAnyWindow(1080, [window]), true); // 18:00
+    assert.equal(isWithinAnyWindow(1379, [window]), true); // 22:59
+    assert.equal(isWithinAnyWindow(1409, [window]), true); // 23:29
+    assert.equal(isWithinAnyWindow(1410, [window]), false); // 23:30
   });
 
-  it("never reports an empty window as on", () => {
-    assert.equal(isWithinSchedule(12, { onHour: 12, offHour: 12 }), false);
+  it("unions multiple daily windows", () => {
+    const windows = [
+      { on: "07:30", off: "08:30" },
+      { on: "18:00", off: "23:00" },
+    ];
+    for (const minute of [449, 510, 1079, 1380]) {
+      assert.equal(isWithinAnyWindow(minute, windows), false, `minute ${minute}`);
+    }
+    for (const minute of [450, 509, 1080, 1379]) {
+      assert.equal(isWithinAnyWindow(minute, windows), true, `minute ${minute}`);
+    }
+  });
+});
+
+describe("committed relay schedules", () => {
+  it("keeps the three curtain circuits unchanged", () => {
+    const expected = {
+      masterRoom: [{ on: "18:00", off: "23:00" }],
+      girlRoom: [
+        { on: "07:30", off: "08:30" },
+        { on: "18:00", off: "23:00" },
+      ],
+      omarRoom: [{ on: "18:00", off: "23:00" }],
+    };
+    for (const [switchId, windows] of Object.entries(expected)) {
+      assert.deepEqual(windowsForGang(switchId, 3), windows);
+      assert.deepEqual(windowsForGang(switchId, 1), []);
+      assert.deepEqual(windowsForGang(switchId, 2), []);
+    }
   });
 
-  it("resolves the home local hour regardless of the process timezone", () => {
-    // Cairo is UTC+3 during DST (late October 2026).
-    assert.equal(localHour("Africa/Cairo", new Date("2026-10-24T17:30:00Z")), 20);
-    // Midnight must read 00, never 24.
-    assert.equal(localHour("Africa/Cairo", new Date("2026-10-24T21:00:00Z")), 0);
+  it("does not schedule the dining utility from the registry", () => {
+    assert.deepEqual(windowsForGang("diningRoom", 3), []);
+    assert.equal(allScheduledGangs().length, 3);
   });
 });

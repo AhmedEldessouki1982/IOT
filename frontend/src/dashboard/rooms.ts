@@ -130,9 +130,10 @@ export const ROOMS: Room[] = [
     devices: [],
     // Dining room wall switch (Tasmota topic "diningRoom"), 3 gangs, bound to
     // the reusable backend "dining" routine: gang1 LED profile auto-off after
-    // 60m, gang2 Spotlights plain on/off, gang3 Utility switched by the daily
-    // schedule (on 19:00 -> off 07:00, home timezone) and manually in between.
-    // Roles, hints and countdowns come from the backend (RoutinePanel).
+    // 60m, gang2 LED profile auto-off after 40m, gang3 Spotlight switched by
+    // the daily schedule (on 18:00 -> off 23:30, home timezone).
+    // Dashboard labels intentionally differ from the untouched Tasmota
+    // FriendlyNames. Roles, hints and countdowns come from the backend.
     routineId: "diningRoom",
     switches: [
       {
@@ -145,13 +146,13 @@ export const ROOMS: Room[] = [
         kind: "light",
         id: "diningRoom-g2",
         deviceId: "diningRoom-g2",
-        label: "Spotlights",
+        label: "LED profile",
       },
       {
         kind: "light",
         id: "diningRoom-g3",
         deviceId: "diningRoom-g3",
-        label: "Utility",
+        label: "Spotlight",
       },
     ],
     span: "room-card--full",
