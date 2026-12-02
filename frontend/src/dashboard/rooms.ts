@@ -53,22 +53,28 @@ export const ROOMS: Room[] = [
         history: [21.8, 21.6, 21.4, 21.7, 21.5, 21.3, 21.5],
       },
     ],
-    // Physical Sonoff T3US3C 3-gang switch (Tasmota) in the reception — each
-    // POWER relay is a live MQTT device rendered as a balanced switch card.
+    // Reception wall switch (Sonoff T3US3C, 3 gangs) bound to the reusable
+    // backend "reception" routine: gang1 LED profile auto-off after 120m,
+    // gang2 LED profile auto-off after 60m, gang3 Spotlight switched by the
+    // daily schedule (on 18:00 -> off 23:55, home timezone).
+    // Roles, hints and countdowns come from the backend. Takes effect once the
+    // switch is on Wi-Fi and its registry entry uses roomType "reception" with
+    // buttonMode "local".
+    routineId: "reception",
     switches: [
       {
         kind: "light",
         id: "sonoff1",
         deviceId: "sonoff1",
-        label: "Reception Line 1",
+        label: "LED profile",
       },
       {
         kind: "light",
         id: "sonoff2",
         deviceId: "sonoff2",
-        label: "Reception Line 2",
+        label: "LED profile",
       },
-      { kind: "light", id: "sonoff3", deviceId: "sonoff3", label: "Door Bulb" },
+      { kind: "light", id: "sonoff3", deviceId: "sonoff3", label: "Spotlight" },
     ],
     // Full row so the 3 switch cards sit side-by-side above the device list.
     span: "room-card--full",

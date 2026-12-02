@@ -85,6 +85,25 @@ export const ROUTINE_PRESETS: Record<string, RoomRoutine> = {
       },
     ],
   },
+  reception: {
+    id: "reception",
+    label: "Reception",
+    gangs: [
+      // click 1 -> 120 min, click 2 -> off
+      { gang: 1, role: "led", label: "LED profile", stages: [120] },
+      // click 1 -> 60 min, click 2 -> off
+      { gang: 2, role: "led", label: "LED profile", stages: [60] },
+      // spotlight: clock-driven 18:00 -> 23:55, no local timer
+      {
+        gang: 3,
+        role: "spotlight",
+        label: "Spotlight",
+        stages: [],
+        noTimer: true,
+        schedule: { on: "18:00", off: "23:55" },
+      },
+    ],
+  },
 };
 
 /** Routine presets keyed by the room type a switch is configured with. */

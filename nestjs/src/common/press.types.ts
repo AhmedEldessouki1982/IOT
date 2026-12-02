@@ -1,2 +1,2 @@
 export type PressType = "single" | "long";
-export type RoomType = "toilet" | "bedroom" | "dining";
+export type RoomType = "toilet" | "bedroom" | "dining" | "reception";

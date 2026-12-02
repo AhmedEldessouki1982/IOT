@@ -53,6 +53,7 @@ const VALID_ROOM_TYPES = new Set<SonoffRoomType>([
   "toilet",
   "bedroom",
   "dining",
+  "reception",
   "none",
 ]);
 
@@ -170,7 +171,10 @@ export class SonoffRegistryService {
 
   getRoomTypeForDevice(deviceId: string): RoomType | null {
     const roomType = this.byDeviceId.get(deviceId)?.roomType;
-    return roomType === "toilet" || roomType === "bedroom" || roomType === "dining"
+    return roomType === "toilet" ||
+      roomType === "bedroom" ||
+      roomType === "dining" ||
+      roomType === "reception"
       ? roomType
       : null;
   }

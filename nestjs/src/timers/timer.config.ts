@@ -8,7 +8,12 @@ export interface GangTimerRule {
   noTimer?: boolean;
 }
 
-const ROUTEABLE_ROOM_TYPES: RoomType[] = ["toilet", "bedroom", "dining"];
+const ROUTEABLE_ROOM_TYPES: RoomType[] = [
+  "toilet",
+  "bedroom",
+  "dining",
+  "reception",
+];
 
 /**
  * Timer rules are DERIVED from the routine presets so the roles, labels and
