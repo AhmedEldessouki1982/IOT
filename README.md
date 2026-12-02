@@ -48,8 +48,6 @@ master bedroom switch `masterRoom-g1..3`, the Girl Room switch
 The remaining UI devices are local demo controls or read-only demo sensors until
 their real ids are added to the room config and backend registry.
 
-The 3D feature is deliberately isolated for now. This active dashboard does not expose a 3D viewer or GLB workflow.
-
 ## Quick Start
 
 ### 1. Start Mosquitto
