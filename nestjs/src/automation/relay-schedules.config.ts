@@ -15,16 +15,16 @@ export type RelaySchedules = Record<string, Record<number, ScheduleWindow[]>>;
 
 export const RELAY_SCHEDULES: RelaySchedules = {
   masterRoom: {
-    3: [{ on: "18:00", off: "23:00" }],
+    1: [{ on: "18:00", off: "23:00" }],
   },
   girlRoom: {
-    3: [
+    1: [
       { on: "07:30", off: "08:30" },
       { on: "18:00", off: "23:00" },
     ],
   },
   omarRoom: {
-    3: [{ on: "18:00", off: "23:00" }],
+    1: [{ on: "18:00", off: "23:00" }],
   },
 };
 

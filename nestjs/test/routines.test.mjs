@@ -71,10 +71,10 @@ describe("routine presets", () => {
     assert.deepEqual(TIMER_RULES.toilet[3].stages, [10]);
     assert.equal(TIMER_RULES.bedroom[1].noTimer, true);
     assert.deepEqual(TIMER_RULES.bedroom[2].stages, [20, 30]);
-    // dining: 60m LED, 40m LED, clock-driven spotlight (no timer)
-    assert.deepEqual(TIMER_RULES.dining[1], { role: "LED profile", stages: [60] });
-    assert.deepEqual(TIMER_RULES.dining[2], { role: "LED profile", stages: [40] });
-    assert.equal(TIMER_RULES.dining[3].noTimer, true);
+    // dining: clock-driven spotlight (no timer), two LED profiles at 60m
+    assert.equal(TIMER_RULES.dining[1].noTimer, true);
+    assert.deepEqual(TIMER_RULES.dining[2], { role: "LED profile", stages: [60] });
+    assert.deepEqual(TIMER_RULES.dining[3], { role: "LED profile", stages: [60] });
   });
 
   it("encodes the dining room's gang behaviour", () => {
@@ -87,18 +87,18 @@ describe("routine presets", () => {
         schedule: g.schedule ?? null,
       })),
       [
-        { gang: 1, label: "LED profile", stages: [60], schedule: null },
-        { gang: 2, label: "LED profile", stages: [40], schedule: null },
         {
-          gang: 3,
+          gang: 1,
           label: "Spotlight",
           stages: [],
-          schedule: { on: "18:00", off: "23:30" },
+          schedule: { on: "18:00", off: "23:00" },
         },
+        { gang: 2, label: "LED profile", stages: [60], schedule: null },
+        { gang: 3, label: "LED profile", stages: [60], schedule: null },
       ],
     );
     // The spotlight gang is switched by the daily schedule, not by a timer.
-    assert.equal(dining.gangs[2].noTimer, true);
+    assert.equal(dining.gangs[0].noTimer, true);
   });
 
   it("builds hints per stage list", () => {
@@ -108,12 +108,12 @@ describe("routine presets", () => {
     assert.equal(routineHint(ROUTINE_PRESETS.toilet.gangs[2]), "10m → off");
     assert.equal(routineHint(ROUTINE_PRESETS.bedroom.gangs[1]), "20m → 30m → off");
     assert.equal(routineHint(ROUTINE_PRESETS.bedroom.gangs[0]), "On / off");
-    assert.equal(routineHint(ROUTINE_PRESETS.dining.gangs[0]), "60m → off");
-    assert.equal(routineHint(ROUTINE_PRESETS.dining.gangs[1]), "40m → off");
     assert.equal(
-      routineHint(ROUTINE_PRESETS.dining.gangs[2]),
-      "Daily on 18:00 → off 23:30",
+      routineHint(ROUTINE_PRESETS.dining.gangs[0]),
+      "Daily on 18:00 → off 23:00",
     );
+    assert.equal(routineHint(ROUTINE_PRESETS.dining.gangs[1]), "60m → off");
+    assert.equal(routineHint(ROUTINE_PRESETS.dining.gangs[2]), "60m → off");
   });
 
   it("resolves routines by room type and clamps gangs to the switch size", () => {

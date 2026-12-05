@@ -70,19 +70,19 @@ export const ROUTINE_PRESETS: Record<string, RoomRoutine> = {
     id: "dining",
     label: "Dining Room",
     gangs: [
-      // click 1 -> 60 min, click 2 -> off
-      { gang: 1, role: "led", label: "LED profile", stages: [60] },
-      // second LED profile: click 1 -> 40 min, click 2 -> off
-      { gang: 2, role: "led", label: "LED profile", stages: [40] },
-      // spotlight: clock-driven 18:00 -> 23:30, no local timer
+      // spotlight: clock-driven 18:00 -> 23:00, no local timer
       {
-        gang: 3,
+        gang: 1,
         role: "spotlight",
         label: "Spotlight",
         stages: [],
         noTimer: true,
-        schedule: { on: "18:00", off: "23:30" },
+        schedule: { on: "18:00", off: "23:00" },
       },
+      // LED profile: click 1 -> 60 min, click 2 -> off
+      { gang: 2, role: "led", label: "LED profile", stages: [60] },
+      // LED profile: click 1 -> 60 min, click 2 -> off
+      { gang: 3, role: "led", label: "LED profile", stages: [60] },
     ],
   },
   reception: {
@@ -102,6 +102,60 @@ export const ROUTINE_PRESETS: Record<string, RoomRoutine> = {
         noTimer: true,
         schedule: { on: "18:00", off: "23:55" },
       },
+    ],
+  },
+  omar: {
+    id: "omar",
+    label: "Omar Room",
+    gangs: [
+      // manual on/off; its evening window comes from relay-schedules.config.ts
+      {
+        gang: 1,
+        role: "utility",
+        label: "Room Utility",
+        stages: [],
+        noTimer: true,
+      },
+      // click 1 -> 60 min, click 2 -> off
+      { gang: 2, role: "spotlight", label: "Spotlight", stages: [60] },
+      // manual on/off only
+      { gang: 3, role: "led", label: "LED Profile", stages: [], noTimer: true },
+    ],
+  },
+  master: {
+    id: "master",
+    label: "Master Suite",
+    gangs: [
+      // manual on/off; its windows come from relay-schedules.config.ts
+      {
+        gang: 1,
+        role: "utility",
+        label: "Room Utility",
+        stages: [],
+        noTimer: true,
+      },
+      // click 1 -> 60 min, click 2 -> off
+      { gang: 2, role: "spotlight", label: "Spotlight", stages: [60] },
+      // manual on/off only
+      { gang: 3, role: "led", label: "LED Profile", stages: [], noTimer: true },
+    ],
+  },
+  girl: {
+    id: "girl",
+    label: "Girl Room",
+    gangs: [
+      // manual on/off; its windows come from relay-schedules.config.ts
+      {
+        gang: 1,
+        role: "utility",
+        label: "Room Utility",
+        stages: [],
+        noTimer: true,
+      },
+      // click 1 -> 60 min, click 2 -> off
+      { gang: 2, role: "spotlight", label: "Spotlight", stages: [60] },
+      // manual on/off only
+      { gang: 3, role: "led", label: "LED Profile", stages: [], noTimer: true },
     ],
   },
 };

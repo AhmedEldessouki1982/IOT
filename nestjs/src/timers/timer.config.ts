@@ -13,6 +13,9 @@ const ROUTEABLE_ROOM_TYPES: RoomType[] = [
   "bedroom",
   "dining",
   "reception",
+  "omar",
+  "girl",
+  "master",
 ];
 
 /**

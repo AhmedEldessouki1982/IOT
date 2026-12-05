@@ -135,9 +135,9 @@ export const ROOMS: Room[] = [
     name: "Dining Room",
     devices: [],
     // Dining room wall switch (Tasmota topic "diningRoom"), 3 gangs, bound to
-    // the reusable backend "dining" routine: gang1 LED profile auto-off after
-    // 60m, gang2 LED profile auto-off after 40m, gang3 Spotlight switched by
-    // the daily schedule (on 18:00 -> off 23:30, home timezone).
+    // the reusable backend "dining" routine: gang1 Spotlight switched by the
+    // daily schedule (on 18:00 -> off 23:00, home timezone), gang2 and gang3
+    // LED profile auto-off after 60m each.
     // Dashboard labels intentionally differ from the untouched Tasmota
     // FriendlyNames. Roles, hints and countdowns come from the backend.
     routineId: "diningRoom",
@@ -146,7 +146,7 @@ export const ROOMS: Room[] = [
         kind: "light",
         id: "diningRoom-g1",
         deviceId: "diningRoom-g1",
-        label: "LED profile",
+        label: "Spotlight",
       },
       {
         kind: "light",
@@ -158,7 +158,7 @@ export const ROOMS: Room[] = [
         kind: "light",
         id: "diningRoom-g3",
         deviceId: "diningRoom-g3",
-        label: "Spotlight",
+        label: "LED profile",
       },
     ],
     span: "room-card--full",
@@ -213,16 +213,17 @@ export const ROOMS: Room[] = [
         history: [21.1, 21.0, 20.8, 20.9, 21.0, 20.7, 20.9],
       },
     ],
-    // Master bedroom wall switch (Tasmota topic "masterRoom"), 3 gangs. Manual
-    // only for now: registry roomType "none" means no routine and no auto-off,
-    // so the wall buttons and these cards just toggle the relays. No routineId,
-    // so RoutinePanel renders the plain live switch cards.
+    // Master bedroom wall switch (Tasmota topic "masterRoom"), bound to the
+    // "master" backend routine: Room Utility and LED Profile are manual on/off,
+    // Spotlight stays on for 60m then turns off. Room Utility (gang 1) carries
+    // the daily window 18:00 -> 23:00 (relay-schedules.config.ts).
+    routineId: "masterRoom",
     switches: [
       {
         kind: "light",
         id: "masterRoom-g1",
         deviceId: "masterRoom-g1",
-        label: "LED Profile",
+        label: "Room Utility",
       },
       {
         kind: "light",
@@ -234,7 +235,7 @@ export const ROOMS: Room[] = [
         kind: "light",
         id: "masterRoom-g3",
         deviceId: "masterRoom-g3",
-        label: "Room Utility",
+        label: "LED Profile",
       },
     ],
     // The master toilet is its own switch (Tasmota topic "MasterRoomToilet")
@@ -275,18 +276,18 @@ export const ROOMS: Room[] = [
     id: "girlRoom",
     name: "Girl Room",
     devices: [],
-    // Girl's bedroom wall switch (Tasmota topic "girlRoom"), 3 gangs. Same
-    // manual shape as the master bedroom switch: registry roomType "none" means
-    // no routine and no auto-off timer, so the wall buttons and these cards just
-    // toggle the relays. No routineId, so RoutinePanel renders the plain live
-    // switch cards — which the explicit `routine={Boolean(roomId)}` flag keeps
-    // off the routine press endpoint even though the ids end in "-g<n>".
+    // Girl's bedroom wall switch (Tasmota topic "girlRoom"), bound to the
+    // "girl" backend routine: Room Utility and LED Profile are manual on/off,
+    // Spotlight stays on for 60m then turns off. Room Utility (gang 1) carries
+    // the daily windows 07:30 -> 08:30 and 18:00 -> 23:00
+    // (relay-schedules.config.ts).
+    routineId: "girlRoom",
     switches: [
       {
         kind: "light",
         id: "girlRoom-g1",
         deviceId: "girlRoom-g1",
-        label: "LED Profile",
+        label: "Room Utility",
       },
       {
         kind: "light",
@@ -298,7 +299,7 @@ export const ROOMS: Room[] = [
         kind: "light",
         id: "girlRoom-g3",
         deviceId: "girlRoom-g3",
-        label: "Room Utility",
+        label: "LED Profile",
       },
     ],
   },
@@ -306,18 +307,17 @@ export const ROOMS: Room[] = [
     id: "omarRoom",
     name: "Omar Room",
     devices: [],
-    // Omar's bedroom wall switch (Tasmota topic "omarRoom"), 3 gangs. Same manual
-    // shape as the girl's bedroom switch: registry roomType "none" means no
-    // routine and no auto-off timer, so the wall buttons and these cards just
-    // toggle the relays. No routineId, so RoutinePanel renders the plain live
-    // switch cards — the explicit `routine={Boolean(roomId)}` flag keeps an app
-    // press off the routine endpoint even though the ids end in "-g<n>".
+    // Omar's bedroom wall switch (Tasmota topic "omarRoom"), bound to the
+    // "omar" backend routine: Room Utility and LED Profile are manual on/off,
+    // Spotlight stays on for 60m then turns off. Room Utility (gang 1) carries
+    // the daily window 18:00 -> 23:00 (relay-schedules.config.ts).
+    routineId: "omarRoom",
     switches: [
       {
         kind: "light",
         id: "omarRoom-g1",
         deviceId: "omarRoom-g1",
-        label: "LED Profile",
+        label: "Room Utility",
       },
       {
         kind: "light",
@@ -329,7 +329,7 @@ export const ROOMS: Room[] = [
         kind: "light",
         id: "omarRoom-g3",
         deviceId: "omarRoom-g3",
-        label: "Room Utility",
+        label: "LED Profile",
       },
     ],
   },

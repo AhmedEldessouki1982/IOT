@@ -153,15 +153,17 @@ to `GET /api/rooms/<routineId>`, and for the main toilet the two are both
 ### Master Bedroom (implemented)
 
 A third T3US3C in the master bedroom (`10.10.0.245`, Tasmota `Topic` /
-`DeviceName` `masterRoom`). This one has **no routine**: the gangs are plain
-on/off lights, toggled from the wall buttons or from the app, with no click cycle
-and no auto-off timer.
+`DeviceName` `masterRoom`). It runs the reusable `master` routine: gang 2 is an
+auto-off timer, the other two gangs are manual on/off.
 
 | Gang | Tasmota friendly name | Dashboard label | Behaviour |
 | ---- | --------------------- | --------------- | --------- |
-| 1    | `ledProfile`          | LED Profile     | on / off  |
-| 2    | `spotlight`           | Spotlight       | on / off  |
-| 3    | `roomUtility`         | Room Utility    | on / off  |
+| 1    | `ledProfile`          | Room Utility    | on / off, daily window 18:00 → 23:00 |
+| 2    | `spotlight`           | Spotlight       | click → on for 60 min, next click → off |
+| 3    | `roomUtility`         | LED Profile     | on / off  |
+
+As on the Omar and girl switches, the dashboard labels differ from the Tasmota
+friendly names.
 
 Registry entry (`.env`):
 
@@ -194,13 +196,16 @@ dummy light `light7` was removed in favour of these real relays.
 
 A fourth T3US3C, in the girl's bedroom (`10.10.0.184`, Tasmota `Topic` /
 `DeviceName` `girlRoom`), provisioned with the same recipe as the master
-bedroom switch and likewise **manual only** — no routine, no auto-off timer.
+bedroom switch. It runs the reusable `girl` routine: gang 2 is an auto-off timer,
+the other two gangs are manual on/off.
 
 | Gang | Tasmota friendly name | Dashboard label | Behaviour |
 | ---- | --------------------- | --------------- | --------- |
-| 1    | `ledProfile`          | LED Profile     | on / off  |
-| 2    | `spotlight`           | Spotlight       | on / off  |
-| 3    | `roomUtility`         | Room Utility    | on / off  |
+| 1    | `ledProfile`          | Room Utility    | on / off, daily windows 07:30 → 08:30 and 18:00 → 23:00 |
+| 2    | `spotlight`           | Spotlight       | click → on for 60 min, next click → off |
+| 3    | `roomUtility`         | LED Profile     | on / off  |
+
+As on the Omar switch, the dashboard labels differ from the Tasmota friendly names.
 
 Registry entry (`.env`):
 
@@ -227,14 +232,18 @@ switch, and their ids were dropped from the Away scene.
 ### Omar Room (implemented)
 
 A fifth T3US3C, in Omar's bedroom (`10.10.0.127`, Tasmota `Topic` / `DeviceName`
-`omarRoom`), provisioned with the same recipe as the girl's bedroom switch and
-likewise **manual only** — no routine, no auto-off timer.
+`omarRoom`), provisioned with the same recipe as the girl's bedroom switch.
+It runs the reusable `omar` routine: gang 2 is an auto-off timer, the other two
+gangs are manual on/off.
 
 | Gang | Tasmota friendly name | Dashboard label | Behaviour |
 | ---- | --------------------- | --------------- | --------- |
-| 1    | `ledProfile`          | LED Profile     | on / off  |
-| 2    | `spotlight`           | Spotlight       | on / off  |
-| 3    | `roomUtility`         | Room Utility    | on / off  |
+| 1    | `ledProfile`          | Room Utility    | on / off, daily window 18:00 → 23:00 |
+| 2    | `spotlight`           | Spotlight       | click → on for 60 min, next click → off |
+| 3    | `roomUtility`         | LED Profile     | on / off  |
+
+The dashboard labels deliberately differ from the Tasmota friendly names, as on
+the dining switch. The device keeps its own names; no Tasmota command renames them.
 
 Registry entry (`.env`):
 
@@ -276,9 +285,9 @@ rename them.
 
 | Gang | Tasmota friendly name | Dashboard label | Behaviour |
 | ---- | --------------------- | --------------- | --------- |
-| 1    | `LED Profile`         | LED profile     | click → on for 60 min, next click → off |
-| 2    | `Spotlights`          | LED profile     | click → on for 40 min, next click → off |
-| 3    | `Utility`             | Spotlight       | daily schedule: on 18:00, off 23:30 (home timezone), no timer |
+| 1    | `LED Profile`         | Spotlight       | daily schedule: on 18:00, off 23:00 (home timezone), no timer |
+| 2    | `Spotlights`          | LED profile     | click → on for 60 min, next click → off |
+| 3    | `Utility`             | LED profile     | click → on for 60 min, next click → off |
 
 Registry entry (`.env`):
 
@@ -303,7 +312,7 @@ Backlog SetOption73 0; PowerRetain 1; PowerOnState 3; SetOption1 1; SetOption32 
 Hostname diningRoom
 ```
 
-The 60/40-minute auto-offs and the 18:00/23:30 window are **not** Tasmota
+The 60-minute auto-offs and the 18:00/23:00 window are **not** Tasmota
 timers: they live in the backend routine preset
 (`nestjs/src/routines/routine.config.ts`), so the wall button still works
 offline (it just loses the auto-off while the backend is down) and the schedule
@@ -311,15 +320,15 @@ follows `SCHEDULE_TIME_ZONE` rather than the device's clock.
 
 ### Clock-driven bedroom curtain lights
 
-The master, girl and Omar Room g3 relays (dashboard label `Room Utility`,
-Tasmota `FriendlyName3 roomUtility`) take minute-precision windows from the
-committed `nestjs/src/automation/relay-schedules.config.ts`:
+The master, girl and Omar Room Room Utility relays (gang 1,
+`FriendlyName1 ledProfile`) take minute-precision windows from the committed
+`nestjs/src/automation/relay-schedules.config.ts`:
 
 | Device id | Windows (local) |
 | --------- | --------------- |
-| `masterRoom-g3` | on 18:00 → off 23:00 |
-| `girlRoom-g3`   | on 07:30 → off 08:30, on 18:00 → off 23:00 |
-| `omarRoom-g3`   | on 18:00 → off 23:00 |
+| `masterRoom-g1` | on 18:00 → off 23:00 |
+| `girlRoom-g1`   | on 07:30 → off 08:30, on 18:00 → off 23:00 |
+| `omarRoom-g1`   | on 18:00 → off 23:00 |
 
 These switches stay `roomType: "none"` with `buttonMode: "local"`, so their
 labels, wall behaviour and scenes are unchanged. Manual OFF inside an ON window

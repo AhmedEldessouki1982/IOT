@@ -58,20 +58,25 @@ describe("schedule windows", () => {
 });
 
 describe("committed relay schedules", () => {
-  it("keeps the three curtain circuits unchanged", () => {
-    const expected = {
-      masterRoom: [{ on: "18:00", off: "23:00" }],
-      girlRoom: [
-        { on: "07:30", off: "08:30" },
-        { on: "18:00", off: "23:00" },
-      ],
-      omarRoom: [{ on: "18:00", off: "23:00" }],
-    };
-    for (const [switchId, windows] of Object.entries(expected)) {
-      assert.deepEqual(windowsForGang(switchId, 3), windows);
-      assert.deepEqual(windowsForGang(switchId, 1), []);
-      assert.deepEqual(windowsForGang(switchId, 2), []);
-    }
+  it("puts the Master Suite evening window on gang 1 (Room Utility)", () => {
+    assert.deepEqual(windowsForGang("masterRoom", 1), [{ on: "18:00", off: "23:00" }]);
+    assert.deepEqual(windowsForGang("masterRoom", 2), []);
+    assert.deepEqual(windowsForGang("masterRoom", 3), []);
+  });
+
+  it("puts the Girl Room windows on gang 1 (Room Utility)", () => {
+    assert.deepEqual(windowsForGang("girlRoom", 1), [
+      { on: "07:30", off: "08:30" },
+      { on: "18:00", off: "23:00" },
+    ]);
+    assert.deepEqual(windowsForGang("girlRoom", 2), []);
+    assert.deepEqual(windowsForGang("girlRoom", 3), []);
+  });
+
+  it("puts the Omar Room evening window on gang 1 (Room Utility)", () => {
+    assert.deepEqual(windowsForGang("omarRoom", 1), [{ on: "18:00", off: "23:00" }]);
+    assert.deepEqual(windowsForGang("omarRoom", 2), []);
+    assert.deepEqual(windowsForGang("omarRoom", 3), []);
   });
 
   it("does not schedule the dining utility from the registry", () => {
