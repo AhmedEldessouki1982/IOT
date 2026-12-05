@@ -84,9 +84,7 @@ export class DeviceAutomationService implements OnModuleInit {
       return on ? null : stages[0];
     }
 
-    const index = stages.findIndex(
-      (minutes) => minutes * 60 === activeSeconds,
-    );
+    const index = stages.findIndex((minutes) => minutes * 60 === activeSeconds);
     // Unknown/unremembered stage: fall back to restarting the cycle.
     if (index === -1) return stages[0];
     const next = index + 1;
