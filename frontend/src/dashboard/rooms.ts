@@ -56,7 +56,7 @@ export const ROOMS: Room[] = [
     // Reception wall switch (Sonoff T3US3C, 3 gangs) bound to the reusable
     // backend "reception" routine: gang1 LED profile auto-off after 120m,
     // gang2 LED profile auto-off after 60m, gang3 Spotlight switched by the
-    // daily schedule (on 18:00 -> off 23:55, home timezone).
+    // daily schedule (on 16:30 -> off 23:55, home timezone).
     // Roles, hints and countdowns come from the backend. Takes effect once the
     // switch is on Wi-Fi and its registry entry uses roomType "reception" with
     // buttonMode "local".
@@ -136,7 +136,7 @@ export const ROOMS: Room[] = [
     devices: [],
     // Dining room wall switch (Tasmota topic "diningRoom"), 3 gangs, bound to
     // the reusable backend "dining" routine: gang1 Spotlight switched by the
-    // daily schedule (on 18:00 -> off 23:00, home timezone), gang2 and gang3
+    // daily schedule (on 16:30 -> off 23:00, home timezone), gang2 and gang3
     // LED profile auto-off after 60m each.
     // Dashboard labels intentionally differ from the untouched Tasmota
     // FriendlyNames. Roles, hints and countdowns come from the backend.
@@ -216,7 +216,7 @@ export const ROOMS: Room[] = [
     // Master bedroom wall switch (Tasmota topic "masterRoom"), bound to the
     // "master" backend routine: Room Utility and LED Profile are manual on/off,
     // Spotlight stays on for 60m then turns off. Room Utility (gang 1) carries
-    // the daily window 18:00 -> 23:00 (relay-schedules.config.ts).
+    // the daily window 16:30 -> 23:00 (relay-schedules.config.ts).
     routineId: "masterRoom",
     switches: [
       {
@@ -279,7 +279,7 @@ export const ROOMS: Room[] = [
     // Girl's bedroom wall switch (Tasmota topic "girlRoom"), bound to the
     // "girl" backend routine: Room Utility and LED Profile are manual on/off,
     // Spotlight stays on for 60m then turns off. Room Utility (gang 1) carries
-    // the daily windows 07:30 -> 08:30 and 18:00 -> 23:00
+    // the daily windows 07:30 -> 08:30 and 16:30 -> 23:00
     // (relay-schedules.config.ts).
     routineId: "girlRoom",
     switches: [
@@ -310,7 +310,7 @@ export const ROOMS: Room[] = [
     // Omar's bedroom wall switch (Tasmota topic "omarRoom"), bound to the
     // "omar" backend routine: Room Utility and LED Profile are manual on/off,
     // Spotlight stays on for 60m then turns off. Room Utility (gang 1) carries
-    // the daily window 18:00 -> 23:00 (relay-schedules.config.ts).
+    // the daily window 16:30 -> 23:00 (relay-schedules.config.ts).
     routineId: "omarRoom",
     switches: [
       {

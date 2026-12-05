@@ -158,7 +158,7 @@ auto-off timer, the other two gangs are manual on/off.
 
 | Gang | Tasmota friendly name | Dashboard label | Behaviour |
 | ---- | --------------------- | --------------- | --------- |
-| 1    | `ledProfile`          | Room Utility    | on / off, daily window 18:00 → 23:00 |
+| 1    | `ledProfile`          | Room Utility    | on / off, daily window 16:30 → 23:00 |
 | 2    | `spotlight`           | Spotlight       | click → on for 60 min, next click → off |
 | 3    | `roomUtility`         | LED Profile     | on / off  |
 
@@ -201,7 +201,7 @@ the other two gangs are manual on/off.
 
 | Gang | Tasmota friendly name | Dashboard label | Behaviour |
 | ---- | --------------------- | --------------- | --------- |
-| 1    | `ledProfile`          | Room Utility    | on / off, daily windows 07:30 → 08:30 and 18:00 → 23:00 |
+| 1    | `ledProfile`          | Room Utility    | on / off, daily windows 07:30 → 08:30 and 16:30 → 23:00 |
 | 2    | `spotlight`           | Spotlight       | click → on for 60 min, next click → off |
 | 3    | `roomUtility`         | LED Profile     | on / off  |
 
@@ -238,7 +238,7 @@ gangs are manual on/off.
 
 | Gang | Tasmota friendly name | Dashboard label | Behaviour |
 | ---- | --------------------- | --------------- | --------- |
-| 1    | `ledProfile`          | Room Utility    | on / off, daily window 18:00 → 23:00 |
+| 1    | `ledProfile`          | Room Utility    | on / off, daily window 16:30 → 23:00 |
 | 2    | `spotlight`           | Spotlight       | click → on for 60 min, next click → off |
 | 3    | `roomUtility`         | LED Profile     | on / off  |
 
@@ -285,7 +285,7 @@ rename them.
 
 | Gang | Tasmota friendly name | Dashboard label | Behaviour |
 | ---- | --------------------- | --------------- | --------- |
-| 1    | `LED Profile`         | Spotlight       | daily schedule: on 18:00, off 23:00 (home timezone), no timer |
+| 1    | `LED Profile`         | Spotlight       | daily schedule: on 16:30, off 23:00 (home timezone), no timer |
 | 2    | `Spotlights`          | LED profile     | click → on for 60 min, next click → off |
 | 3    | `Utility`             | LED profile     | click → on for 60 min, next click → off |
 
@@ -312,7 +312,7 @@ Backlog SetOption73 0; PowerRetain 1; PowerOnState 3; SetOption1 1; SetOption32 
 Hostname diningRoom
 ```
 
-The 60-minute auto-offs and the 18:00/23:00 window are **not** Tasmota
+The 60-minute auto-offs and the 16:30/23:00 window are **not** Tasmota
 timers: they live in the backend routine preset
 (`nestjs/src/routines/routine.config.ts`), so the wall button still works
 offline (it just loses the auto-off while the backend is down) and the schedule
@@ -326,9 +326,9 @@ The master, girl and Omar Room Room Utility relays (gang 1,
 
 | Device id | Windows (local) |
 | --------- | --------------- |
-| `masterRoom-g1` | on 18:00 → off 23:00 |
-| `girlRoom-g1`   | on 07:30 → off 08:30, on 18:00 → off 23:00 |
-| `omarRoom-g1`   | on 18:00 → off 23:00 |
+| `masterRoom-g1` | on 16:30 → off 23:00 |
+| `girlRoom-g1`   | on 07:30 → off 08:30, on 16:30 → off 23:00 |
+| `omarRoom-g1`   | on 16:30 → off 23:00 |
 
 These switches stay `roomType: "none"` with `buttonMode: "local"`, so their
 labels, wall behaviour and scenes are unchanged. Manual OFF inside an ON window

@@ -70,14 +70,14 @@ export const ROUTINE_PRESETS: Record<string, RoomRoutine> = {
     id: "dining",
     label: "Dining Room",
     gangs: [
-      // spotlight: clock-driven 18:00 -> 23:00, no local timer
+      // spotlight: clock-driven 16:30 -> 23:00, no local timer
       {
         gang: 1,
         role: "spotlight",
         label: "Spotlight",
         stages: [],
         noTimer: true,
-        schedule: { on: "18:00", off: "23:00" },
+        schedule: { on: "16:30", off: "23:00" },
       },
       // LED profile: click 1 -> 60 min, click 2 -> off
       { gang: 2, role: "led", label: "LED profile", stages: [60] },
@@ -93,14 +93,14 @@ export const ROUTINE_PRESETS: Record<string, RoomRoutine> = {
       { gang: 1, role: "led", label: "LED profile", stages: [120] },
       // click 1 -> 60 min, click 2 -> off
       { gang: 2, role: "led", label: "LED profile", stages: [60] },
-      // spotlight: clock-driven 18:00 -> 23:55, no local timer
+      // spotlight: clock-driven 16:30 -> 23:55, no local timer
       {
         gang: 3,
         role: "spotlight",
         label: "Spotlight",
         stages: [],
         noTimer: true,
-        schedule: { on: "18:00", off: "23:55" },
+        schedule: { on: "16:30", off: "23:55" },
       },
     ],
   },
@@ -179,7 +179,7 @@ export function routineGangsFor(
 /**
  * Human hint for a gang card, e.g. "10m → 30m → off" (toilet LED) or
  * "10m → off" (exhaust). A stage-less gang reads "On / off", and a scheduled
- * gang names its window, e.g. "Daily on 18:00 → off 23:30".
+ * gang names its window, e.g. "Daily on 16:30 → off 23:00".
  */
 export function routineHint(gang: GangRoutine): string {
   if (gang.stages.length === 0) {

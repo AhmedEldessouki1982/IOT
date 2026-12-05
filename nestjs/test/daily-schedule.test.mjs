@@ -59,7 +59,7 @@ describe("schedule windows", () => {
 
 describe("committed relay schedules", () => {
   it("puts the Master Suite evening window on gang 1 (Room Utility)", () => {
-    assert.deepEqual(windowsForGang("masterRoom", 1), [{ on: "18:00", off: "23:00" }]);
+    assert.deepEqual(windowsForGang("masterRoom", 1), [{ on: "16:30", off: "23:00" }]);
     assert.deepEqual(windowsForGang("masterRoom", 2), []);
     assert.deepEqual(windowsForGang("masterRoom", 3), []);
   });
@@ -67,14 +67,14 @@ describe("committed relay schedules", () => {
   it("puts the Girl Room windows on gang 1 (Room Utility)", () => {
     assert.deepEqual(windowsForGang("girlRoom", 1), [
       { on: "07:30", off: "08:30" },
-      { on: "18:00", off: "23:00" },
+      { on: "16:30", off: "23:00" },
     ]);
     assert.deepEqual(windowsForGang("girlRoom", 2), []);
     assert.deepEqual(windowsForGang("girlRoom", 3), []);
   });
 
   it("puts the Omar Room evening window on gang 1 (Room Utility)", () => {
-    assert.deepEqual(windowsForGang("omarRoom", 1), [{ on: "18:00", off: "23:00" }]);
+    assert.deepEqual(windowsForGang("omarRoom", 1), [{ on: "16:30", off: "23:00" }]);
     assert.deepEqual(windowsForGang("omarRoom", 2), []);
     assert.deepEqual(windowsForGang("omarRoom", 3), []);
   });

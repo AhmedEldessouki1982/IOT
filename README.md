@@ -29,7 +29,7 @@ The frontend source of truth is `frontend/src/dashboard/rooms.ts`. It currently 
 | ------------- | ----------------------------------------------------------------------------------------------------- |
 | Reception     | Ceiling light, front door, room temperature, Reception Line 1, Reception Line 2, Door Bulb            |
 | Kitchen       | Main light, gas detector, room temperature, three kitchen light zones, oven, dishwasher, smoke sensor |
-| Dining Room   | Live dining-room switch `diningRoom-g1..3` (Spotlight 18:00–23:00 / LED profile 60m / LED profile 60m) |
+| Dining Room   | Live dining-room switch `diningRoom-g1..3` (Spotlight 16:30–23:00 / LED profile 60m / LED profile 60m) |
 | Main Toilet   | LED profile, Spotlights, Exhaust fan (live routine gangs `toilet-main-g1..3`)                          |
 | Corridor      | Corridor light                                                                                        |
 | Master Suite  | Room temperature, live master bedroom switch `masterRoom-g1..3` (Room Utility / Spotlight 60m / LED Profile) — with a **nested Master Toilet** card (live routine gangs `toilet-master-g1..3`) |
@@ -240,7 +240,7 @@ entry plus one room config — no new code. The master bedroom, girl's room and 
 third shape: `roomType: "none"` is a plain on/off switch with **no routine and
 no auto-off timer**, so each is also just one registry entry plus the room's
 switch config. The dining room uses its own `dining` routine: gang 1 follows the
-daily schedule in the routine preset (`on 18:00 → off 23:00`), and gangs 2 and 3
+daily schedule in the routine preset (`on 16:30 → off 23:00`), and gangs 2 and 3
 auto-off after 60 minutes each.
 Dashboard labels are intentionally different from the untouched Tasmota
 `FriendlyName`s on that switch.
@@ -267,7 +267,7 @@ gang's first stage as a supervisor auto-off.
 | `toilet`  | 3 exhaust fan | 10 min → off (single stage) |
 | `bedroom` | 1 LED         | on/off toggle (no timer)    |
 | `bedroom` | 2 spotlights  | 20 min → 30 min → off       |
-| `dining`  | 1 spotlight   | daily schedule on 18:00, off 23:00 (no timer) |
+| `dining`  | 1 spotlight   | daily schedule on 16:30, off 23:00 (no timer) |
 | `dining`  | 2 LED profile | 60 min → off                |
 | `dining`  | 3 LED profile | 60 min → off                |
 | `none`    | any           | plain relay toggle          |

@@ -91,7 +91,7 @@ describe("routine presets", () => {
           gang: 1,
           label: "Spotlight",
           stages: [],
-          schedule: { on: "18:00", off: "23:00" },
+          schedule: { on: "16:30", off: "23:00" },
         },
         { gang: 2, label: "LED profile", stages: [60], schedule: null },
         { gang: 3, label: "LED profile", stages: [60], schedule: null },
@@ -110,7 +110,7 @@ describe("routine presets", () => {
     assert.equal(routineHint(ROUTINE_PRESETS.bedroom.gangs[0]), "On / off");
     assert.equal(
       routineHint(ROUTINE_PRESETS.dining.gangs[0]),
-      "Daily on 18:00 → off 23:00",
+      "Daily on 16:30 → off 23:00",
     );
     assert.equal(routineHint(ROUTINE_PRESETS.dining.gangs[1]), "60m → off");
     assert.equal(routineHint(ROUTINE_PRESETS.dining.gangs[2]), "60m → off");
